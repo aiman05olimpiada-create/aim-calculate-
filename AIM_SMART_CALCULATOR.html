@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIM SMART CALCULATOR</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#17283e;background:#edf3f9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(145deg,#e9f4ff,#f7f2ff)}
+header{background:#173f70;color:white;text-align:center;padding:20px 12px}
+header h1{margin:0;font-size:25px}header p{margin:7px 0 0;color:#dcecff}
+main{max-width:760px;margin:18px auto;padding:0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1}
+button{border:0;border-radius:12px;padding:13px;font-size:17px;font-weight:700;cursor:pointer;background:#e8eef6;color:#1b3d60}
+button:active{transform:scale(.98)}
+.tabs button.active,.primary{background:#1768ad;color:white}
+.panel{background:white;border-radius:18px;padding:16px;box-shadow:0 8px 26px #173f7018}
+.hidden{display:none!important}
+#display{width:100%;height:72px;border:0;border-radius:12px;background:#f0f5fa;text-align:right;padding:12px 15px;font-size:32px;color:#142d49;margin-bottom:12px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.keys button{min-height:58px;font-size:21px}
+.keys .op{background:#e2effb;color:#075b9d}
+.keys .equal{background:#1768ad;color:white}
+.keys .clear{background:#ffeded;color:#a52a2a}
+.result{min-height:24px;color:#14613c;font-weight:bold;margin:10px 2px 0}
+h2{font-size:21px;margin:3px 0 12px}
+.gamebox{background:#f3f7fc;border-radius:14px;padding:15px}
+.gamebox p{line-height:1.5}
+.game-actions{display:flex;flex-wrap:wrap;gap:8px}
+.game-actions button{flex:1}
+#guess{width:100%;padding:13px;border:1px solid #c8d6e5;border-radius:10px;font-size:18px;margin:8px 0}
+#gameMsg{font-weight:bold;min-height:24px}
+.score{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;color:#23486c}
+.small{font-size:13px;color:#607286;line-height:1.5}
+footer{text-align:center;color:#63768a;font-size:12px;padding:16px}
+@media(max-width:420px){.keys{gap:7px}.keys button{min-height:54px}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>✨ AIM SMART CALCULATOR</h1>
+ <p>Calculate, learn and play!</p>
+</header>
+<main>
+ <div class="tabs">
+  <button id="calcTab" class="active" onclick="showTab('calc')">🧮 Calculator</button>
+  <button id="gameTab" onclick="showTab('game')">🎮 Number Game</button>
+ </div>
+
+ <section id="calcPanel" class="panel">
+  <input id="display" value="0" aria-label="Calculator display" readonly>
+  <div class="keys">
+   <button class="clear" onclick="clearCalc()">AC</button>
+   <button onclick="backspace()">⌫</button>
+   <button class="op" onclick="percent()">%</button>
+   <button class="op" onclick="operator('/')">÷</button>
+   <button onclick="digit('7')">7</button><button onclick="digit('8')">8</button><button onclick="digit('9')">9</button><button class="op" onclick="operator('*')">×</button>
+   <button onclick="digit('4')">4</button><button onclick="digit('5')">5</button><button onclick="digit('6')">6</button><button class="op" onclick="operator('-')">−</button>
+   <button onclick="digit('1')">1</button><button onclick="digit('2')">2</button><button onclick="digit('3')">3</button><button class="op" onclick="operator('+')">+</button>
+   <button onclick="digit('0')">0</button><button onclick="decimal()">.</button><button class="op" onclick="toggleSign()">±</button><button class="equal" onclick="equals()">=</button>
+  </div>
+  <div id="calcResult" class="result" aria-live="polite"></div>
+  <p class="small">Tip: Use AC to clear everything, ⌫ to delete the last digit, and % for percentage.</p>
+ </section>
+
+ <section id="gamePanel" class="panel hidden">
+  <h2>🎯 Guess the Number</h2>
+  <div class="gamebox">
+   <p>I'm thinking of a number from <b>1 to 20</b>. Can you guess it? You get 5 tries!</p>
+   <input id="guess" type="number" min="1" max="20" placeholder="Enter a number from 1 to 20">
+   <div class="game-actions">
+    <button class="primary" onclick="checkGuess()">Check guess</button>
+    <button onclick="newGame()">New game</button>
+   </div>
+   <p id="gameMsg" aria-live="polite">Good luck! 🍀</p>
+   <div class="score">
+    <span>Tries left: <b id="tries">5</b></span>
+    <span>Wins: <b id="wins">0</b></span>
+   </div>
+  </div>
+  <p class="small">A little number puzzle for fun. Press New game whenever you want another round.</p>
+ </section>
+</main>
+<footer>Made with ❤️ for AIM SMART CALCULATOR</footer>
+<script>
+const display=document.getElementById('display');
+let current='0',stored=null,op=null,replace=true;
+function render(){display.value=current}
+function digit(n){if(replace){current=n;replace=false}else if(current==='0'){current=n}else if(current.length<14){current+=n}render()}
+function decimal(){if(replace){current='0.';replace=false}else if(!current.includes('.'))current+='.';render()}
+function clearCalc(){current='0';stored=null;op=null;replace=true;render();document.getElementById('calcResult').textContent=''}
+function backspace(){if(replace)return;current=current.length>1?current.slice(0,-1):'0';if(current==='-')current='0';render()}
+function toggleSign(){if(current!=='0')current=current.startsWith('-')?current.slice(1):'-'+current;render()}
+function operator(next){const n=Number(current);if(op&&stored!==null&&!replace)calculate();else stored=n;op=next;replace=true}
+function calculate(){if(op===null||stored===null)return;const b=Number(current);let ans;
+ if(op==='+')ans=stored+b; if(op==='-')ans=stored-b;if(op==='*')ans=stored*b;
+ if(op==='/'){if(b===0){document.getElementById('calcResult').textContent='Cannot divide by zero';return}ans=stored/b}
+ current=String(Number(ans.toPrecision(12)));stored=null;op=null;replace=true;render();document.getElementById('calcResult').textContent='Answer: '+current;
+}
+function equals(){calculate()}
+function percent(){current=String(Number(current)/100);replace=true;render()}
+document.addEventListener('keydown',e=>{if(!document.getElementById('calcPanel').classList.contains('hidden')){if(/^[0-9]$/.test(e.key))digit(e.key);else if(e.key==='.')decimal();else if(['+','-','*','/'].includes(e.key))operator(e.key);else if(e.key==='Enter'||e.key==='=')equals();else if(e.key==='Backspace')backspace();else if(e.key==='Escape')clearCalc()}});
+function showTab(which){const calc=which==='calc';document.getElementById('calcPanel').classList.toggle('hidden',!calc);document.getElementById('gamePanel').classList.toggle('hidden',calc);document.getElementById('calcTab').classList.toggle('active',calc);document.getElementById('gameTab').classList.toggle('active',!calc)}
+let secret=0,tries=5,wins=0,finished=false;
+function newGame(){secret=Math.floor(Math.random()*20)+1;tries=5;finished=false;document.getElementById('tries').textContent=tries;document.getElementById('guess').value='';document.getElementById('gameMsg').textContent='New number chosen. Make your guess! 🍀'}
+function checkGuess(){if(finished){document.getElementById('gameMsg').textContent='Start a new game to play again.';return}
+ const input=document.getElementById('guess'),n=Number(input.value),msg=document.getElementById('gameMsg');
+ if(!input.value||!Number.isInteger(n)||n<1||n>20){msg.textContent='Please enter a whole number from 1 to 20.';return}
+ tries--;document.getElementById('tries').textContent=tries;
+ if(n===secret){msg.textContent='🎉 Correct! You won!';wins++;document.getElementById('wins').textContent=wins;finished=true}
+ else if(tries===0){msg.textContent='Game over! The number was '+secret+'.';finished=true}
+ else msg.textContent=n<secret?'Too low! Try a bigger number.':'Too high! Try a smaller number.';
+ input.value='';input.focus();
+}
+newGame();
+</script>
+</body>
+</html>
